@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Para Você, Meu Amor 💌</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --rose: #e8324a;
+    --rose-light: #ff6b82;
+    --rose-dark: #c0203a;
+    --gold: #d4a843;
+    --gold-light: #f0c868;
+    --petal: #fff0f3;
+    --parchment: #fdf6ee;
+    --ink: #2d1a24;
+    --ink-soft: #4a2d38;
+    --blush: #f5c5d0;
+    --cream: #fefaf5;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: #0a0508;
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    position: fixed; z-index: 99999;
+    width: 12px; height: 12px;
+    background: var(--rose-light);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.3s, height 0.3s, opacity 0.3s;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    position: fixed; z-index: 99998;
+    width: 36px; height: 36px;
+    border: 1.5px solid rgba(232,50,74,0.5);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: transform 0.18s ease, width 0.3s, height 0.3s;
+  }
+
+  /* CANVAS FULL BG */
+  #bgCanvas {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+
+  /* INTRO SCREEN — envelope */
+  #intro {
+    position: fixed; inset: 0;
+    z-index: 1000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, #1a0810 0%, #0a0508 100%);
+    transition: opacity 1.2s ease, visibility 1.2s;
+  }
+  #intro.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+
+  .intro-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    color: rgba(212,168,67,0.7);
+    letter-spacing: 3px;
+    margin-bottom: 3rem;
+    animation: fadein 2s ease forwards;
+  }
+
+  /* 3D ENVELOPE */
+  .envelope-scene {
+    width: 320px; height: 240px;
+    perspective: 800px;
+    cursor: pointer;
+    animation: fadein 1.5s ease 0.5s both;
+    position: relative;
+  }
+
+  .envelope {
+    width: 320px; height: 220px;
+    position: relative;
+    transform-style: preserve-3d;
+    animation: float-env 3s ease-in-out infinite;
+  }
+
+  @keyframes float-env {
+    0%,100%{ transform: translateY(0) rotateX(5deg) rotateY(-5deg); }
+    50%{ transform: translateY(-12px) rotateX(8deg) rotateY(5deg); }
+  }
+
+  .env-body {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #fdf0f3 0%, #f8e0e6 50%, #f0d0d8 100%);
+    border-radius: 4px;
+    box-shadow:
+      0 30px 80px rgba(232,50,74,0.35),
+      0 8px 25px rgba(0,0,0,0.6),
+      inset 0 1px 0 rgba(255,255,255,0.8);
+  }
+
+  .env-flap {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 110px;
+    background: linear-gradient(135deg, #f8d0d8 0%, #f0c0cc 100%);
+    clip-path: polygon(0 0, 50% 55%, 100% 0);
+    transform-origin: top center;
+    transform-style: preserve-3d;
+    transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+  }
+
+  .envelope-scene:hover .env-flap {
+    transform: rotateX(-160deg);
+  }
+
+  .env-lines {
+    position: absolute; inset: 30px 25px;
+    top: 70px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .env-line {
+    height: 2px; border-radius: 1px;
+    background: linear-gradient(90deg, transparent, rgba(180,80,100,0.3), transparent);
+  }
+
+  .env-seal {
+    position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+    width: 50px; height: 50px;
+    background: radial-gradient(circle, var(--rose) 0%, var(--rose-dark) 100%);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    box-shadow: 0 3px 12px rgba(192,32,58,0.6);
+    z-index: 5;
+    animation: pulse-seal 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-seal {
+    0%,100%{ box-shadow: 0 3px 12px rgba(192,32,58,0.6); transform: translateX(-50%) scale(1); }
+    50%{ box-shadow: 0 3px 25px rgba(232,50,74,0.9); transform: translateX(-50%) scale(1.05); }
+  }
+
+  .open-hint {
+    margin-top: 2.5rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    color: rgba(212,168,67,0.6);
+    animation: fadein 2s ease 1.5s both, breathe-hint 2.5s ease-in-out infinite;
+    letter-spacing: 2px;
+  }
+
+  @keyframes breathe-hint {
+    0%,100%{ opacity: 0.6; }
+    50%{ opacity: 1; color: rgba(212,168,67,0.9); }
+  }
+
+  /* PARTICLES on intro */
+  .intro-particle {
+    position: absolute;
+    font-size: 1.2rem;
+    animation: float-particle linear infinite;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  @keyframes float-particle {
+    0%{ opacity: 0; transform: translateY(0) scale(0.5) rotate(0deg); }
+    10%{ opacity: 0.8; }
+    90%{ opacity: 0.6; }
+    100%{ opacity: 0; transform: translateY(-120vh) scale(1.2) rotate(360deg); }
+  }
+
+  /* ============ MAIN CONTENT ============ */
+  #main {
+    position: relative; z-index: 10;
+    opacity: 0; transition: opacity 1.5s ease;
+  }
+  #main.show { opacity: 1; }
+
+  /* SECTION 1: OPENING */
+  .s-opening {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; padding: 6rem 2rem;
+    text-align: center;
+  }
+
+  .opening-pre {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    color: var(--gold-light);
+    letter-spacing: 4px;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: slide-up 1.2s ease 0.3s forwards;
+  }
+
+  .opening-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 9vw, 8rem);
+    font-weight: 700;
+    font-style: italic;
+    line-height: 0.9;
+    background: linear-gradient(135deg, #f8d0d8 0%, var(--rose-light) 30%, var(--gold-light) 60%, #f8d0d8 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 40px rgba(232,50,74,0.4));
+    opacity: 0;
+    animation: slide-up 1.4s ease 0.6s forwards;
+  }
+
+  .opening-sub {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1rem, 2.5vw, 1.5rem);
+    font-style: italic;
+    color: rgba(248, 208, 216, 0.8);
+    margin-top: 2rem;
+    letter-spacing: 3px;
+    opacity: 0;
+    animation: slide-up 1.4s ease 1s forwards;
+  }
+
+  .divider-ornament {
+    margin: 3rem auto;
+    display: flex; align-items: center; gap: 1.5rem;
+    opacity: 0; animation: slide-up 1s ease 1.3s forwards;
+  }
+  .orn-line { width: 80px; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .orn-line.r { background: linear-gradient(90deg, var(--gold), transparent); }
+  .orn-heart { color: var(--rose-light); font-size: 1.2rem; animation: heartbeat 1.5s ease-in-out infinite; }
+
+  @keyframes heartbeat {
+    0%,100%{ transform: scale(1); }
+    14%{ transform: scale(1.25); }
+    28%{ transform: scale(1); }
+    42%{ transform: scale(1.15); }
+    70%{ transform: scale(1); }
+  }
+
+  /* LETTER SECTION */
+  .s-letter {
+    position: relative;
+    padding: 4rem 2rem 8rem;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .letter-card {
+    width: min(780px, 95vw);
+    background: linear-gradient(160deg, var(--parchment) 0%, #fef0f4 40%, var(--parchment) 100%);
+    border-radius: 2px;
+    padding: clamp(2.5rem, 6vw, 5rem) clamp(2rem, 5vw, 5rem);
+    position: relative;
+    box-shadow:
+      0 40px 120px rgba(0,0,0,0.7),
+      0 8px 30px rgba(232,50,74,0.2),
+      inset 0 0 80px rgba(232,50,74,0.04);
+    transform: rotate(-0.5deg);
+    animation: card-appear 1.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    opacity: 0;
+  }
+
+  @keyframes card-appear {
+    from { opacity:0; transform: rotate(-0.5deg) translateY(60px) scale(0.92); }
+    to   { opacity:1; transform: rotate(-0.5deg) translateY(0) scale(1); }
+  }
+
+  /* Paper texture lines */
+  .letter-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      transparent, transparent 31px,
+      rgba(180,120,140,0.08) 31px, rgba(180,120,140,0.08) 32px
+    );
+    pointer-events: none; border-radius: 2px;
+  }
+
+  /* Red margin line */
+  .letter-card::after {
+    content: '';
+    position: absolute; top: 0; bottom: 0; left: 72px;
+    width: 1px;
+    background: rgba(232,50,74,0.18);
+    pointer-events: none;
+  }
+
+  .letter-date {
+    font-family: 'Dancing Script', cursive;
+    font-size: 1rem;
+    color: rgba(180,80,100,0.6);
+    text-align: right;
+    margin-bottom: 2rem;
+    letter-spacing: 1px;
+  }
+
+  .letter-salutation {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.5rem, 3.5vw, 2.2rem);
+    font-style: italic;
+    color: var(--rose-dark);
+    margin-bottom: 2rem;
+    line-height: 1.3;
+  }
+
+  .letter-body {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+    line-height: 1.95;
+    color: var(--ink-soft);
+    font-weight: 400;
+  }
+
+  .letter-body p {
+    margin-bottom: 1.6rem;
+    text-indent: 2.5rem;
+  }
+
+  .letter-body p:first-child { text-indent: 0; }
+
+  .letter-body .highlight {
+    font-style: italic;
+    color: var(--rose-dark);
+    font-weight: 400;
+  }
+
+  .letter-body .gold-text {
+    color: #9a6820;
+    font-style: italic;
+  }
+
+  .letter-closing {
+    margin-top: 2.5rem;
+    text-align: right;
+  }
+
+  .letter-closing-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.15rem;
+    color: var(--ink-soft);
+    margin-bottom: 1rem;
+  }
+
+  .letter-signature {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    color: var(--rose-dark);
+    line-height: 1;
+    filter: drop-shadow(0 2px 4px rgba(192,32,58,0.2));
+  }
+
+  /* Wax seal on letter */
+  .wax-seal {
+    position: absolute;
+    bottom: -28px; left: 50%; transform: translateX(-50%);
+    width: 56px; height: 56px;
+    background: radial-gradient(circle at 35% 35%, #e8324a, #9a1025);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 6px 20px rgba(155,16,37,0.6), inset 0 2px 4px rgba(255,255,255,0.2);
+    z-index: 5;
+  }
+
+  /* Pressed texture on seal */
+  .wax-seal::after {
+    content: '';
+    position: absolute; inset: 4px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255,150,170,0.3);
+  }
+
+  /* Corner roses */
+  .corner-rose {
+    position: absolute;
+    font-size: 2rem;
+    opacity: 0.35;
+    filter: saturate(0.6) brightness(0.7);
+  }
+  .cr-tl { top: 12px; left: 12px; transform: rotate(-20deg); }
+  .cr-tr { top: 12px; right: 12px; transform: rotate(20deg) scaleX(-1); }
+  .cr-bl { bottom: 40px; left: 12px; transform: rotate(-160deg); }
+  .cr-br { bottom: 40px; right: 12px; transform: rotate(160deg) scaleX(-1); }
+
+  /* SECTION: POEM */
+  .s-poem {
+    min-height: 60vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 8rem 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .poem-title {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    color: var(--gold-light);
+    letter-spacing: 4px;
+    margin-bottom: 3rem;
+    opacity: 0;
+  }
+
+  .poem-lines {
+    max-width: 600px;
+    opacity: 0;
+  }
+
+  .poem-line {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.2rem, 3vw, 1.8rem);
+    color: var(--petal);
+    line-height: 2;
+    letter-spacing: 1px;
+  }
+
+  .poem-line.rose-line {
+    color: var(--rose-light);
+    font-size: clamp(1.3rem, 3.2vw, 2rem);
+    font-weight: 700;
+  }
+
+  /* SECTION: REASONS */
+  .s-reasons {
+    padding: 6rem 2rem 8rem;
+    display: flex; flex-direction: column; align-items: center;
+  }
+
+  .reasons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+    max-width: 900px;
+    width: 100%;
+    margin-top: 4rem;
+  }
+
+  .reason-card {
+    background: linear-gradient(135deg, rgba(255,240,243,0.06) 0%, rgba(232,50,74,0.04) 100%);
+    border: 1px solid rgba(232,50,74,0.2);
+    border-radius: 4px;
+    padding: 2rem 1.8rem;
+    text-align: center;
+    transition: all 0.5s cubic-bezier(0.23,1,0.32,1);
+    opacity: 0;
+    transform: translateY(30px);
+    backdrop-filter: blur(4px);
+    position: relative; overflow: hidden;
+  }
+
+  .reason-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(232,50,74,0.08), transparent);
+    opacity: 0; transition: opacity 0.4s;
+  }
+
+  .reason-card:hover { border-color: rgba(232,50,74,0.5); transform: translateY(-4px) !important; box-shadow: 0 20px 50px rgba(232,50,74,0.15); }
+  .reason-card:hover::before { opacity: 1; }
+  .reason-card.vis { opacity:1; transform: translateY(0); }
+
+  .reason-icon { font-size: 2.5rem; margin-bottom: 1rem; display: block; }
+
+  .reason-num {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.75rem;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  .reason-title {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.2rem;
+    color: var(--petal);
+    margin-bottom: 0.8rem;
+    line-height: 1.3;
+  }
+
+  .reason-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: rgba(253,246,238,0.65);
+    font-weight: 300;
+  }
+
+  /* FINAL SECTION */
+  .s-final {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 6rem 2rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .final-quote {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: clamp(1.6rem, 4.5vw, 3.5rem);
+    line-height: 1.3;
+    color: var(--petal);
+    max-width: 700px;
+    margin-bottom: 3rem;
+    opacity: 0;
+    text-shadow: 0 0 60px rgba(232,50,74,0.3);
+  }
+
+  .final-quote em {
+    color: var(--rose-light);
+    font-style: normal;
+  }
+
+  .final-heart-3d {
+    width: 100%; height: 50vh;
+    max-height: 400px;
+    position: relative;
+  }
+
+  #heartCanvas {
+    width: 100%; height: 100%;
+  }
+
+  .final-name {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    background: linear-gradient(135deg, var(--rose-light), var(--gold-light), var(--rose-light));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 30px rgba(232,50,74,0.5));
+    margin-top: 2rem;
+    opacity: 0;
+    animation: none;
+  }
+
+  .final-subtitle {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(1rem, 2vw, 1.3rem);
+    color: rgba(248,208,216,0.6);
+    letter-spacing: 4px;
+    margin-top: 1rem;
+    opacity: 0;
+  }
+
+  /* KEYFRAMES */
+  @keyframes fadein { from{opacity:0} to{opacity:1} }
+  @keyframes slide-up { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+  /* SCROLL REVEAL */
+  [data-reveal] { opacity:0; transform:translateY(35px); transition: opacity 1.2s ease, transform 1.2s ease; }
+  [data-reveal].vis { opacity:1; transform:none; }
+
+  /* SPARKLE */
+  .sparkle {
+    position: fixed; pointer-events: none; z-index: 9000;
+    font-size: 1rem;
+    animation: sparkle-anim 0.8s ease-out forwards;
+  }
+  @keyframes sparkle-anim {
+    0%   { opacity:1; transform: scale(0) rotate(0deg); }
+    50%  { opacity:1; transform: scale(1.3) rotate(180deg); }
+    100% { opacity:0; transform: scale(0.5) rotate(360deg) translateY(-30px); }
+  }
+
+  @media(max-width:600px){
+    .letter-card::after { display:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- BG CANVAS (Three.js particles) -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- INTRO / ENVELOPE -->
+<div id="intro">
+  <p class="intro-title">Uma carta chegou para você...</p>
+  <div class="envelope-scene" id="envelopeScene">
+    <div class="envelope" id="envelope3d">
+      <div class="env-body">
+        <div class="env-flap"></div>
+        <div class="env-lines">
+          <div class="env-line"></div>
+          <div class="env-line"></div>
+          <div class="env-line"></div>
+          <div class="env-line"></div>
+        </div>
+        <div class="env-seal">💌</div>
+      </div>
+    </div>
+  </div>
+  <p class="open-hint">✦ clique para abrir ✦</p>
+</div>
+
+<!-- MAIN CONTENT -->
+<div id="main">
+
+  <!-- OPENING -->
+  <section class="s-opening">
+    <p class="opening-pre">Para a mulher que ilumina minha vida</p>
+    <h1 class="opening-title">Meu Eterno<br>Amor</h1>
+    <p class="opening-sub">uma carta escrita com o coração</p>
+    <div class="divider-ornament">
+      <div class="orn-line"></div>
+      <span class="orn-heart">❤</span>
+      <div class="orn-line r"></div>
+    </div>
+  </section>
+
+  <!-- LETTER -->
+  <section class="s-letter">
+    <div class="letter-card" id="letterCard">
+      <span class="corner-rose cr-tl">🌹</span>
+      <span class="corner-rose cr-tr">🌹</span>
+      <span class="corner-rose cr-bl">🌹</span>
+      <span class="corner-rose cr-br">🌹</span>
+
+      <p class="letter-date">Para sempre, com todo meu amor</p>
+
+      <h2 class="letter-salutation">Meu amor, minha vida, meu lar...</h2>
+
+      <div class="letter-body">
+        <p>Existem palavras que nascem direto do coração, sem precisar de um motivo especial para serem ditas — e eu quero te dizer que você é, sem sombra de dúvida, <span class="highlight">a coisa mais bonita que já aconteceu na minha vida.</span></p>
+
+        <p>Você é aquela pessoa que faz um dia comum se tornar inesquecível. É no seu sorriso que eu encontro o melhor lugar do mundo — e acredite, procurei muito. <span class="highlight">Em cada olhar seu há um universo inteiro que eu quero passar a vida explorando.</span></p>
+
+        <p>Sabe o que mais me encanta? É a forma como você ri quando algo te surpreende. É a sua voz, que carrega uma melodia que só eu tenho o privilégio de ouvir de perto. É o seu jeito único de ver o mundo, que me faz enxergar as coisas de um ângulo que eu nunca havia imaginado. <span class="gold-text">Você me ensina a ser melhor todos os dias, só existindo.</span></p>
+
+        <p>Quando estou com você, o tempo faz algo estranho: ao mesmo tempo em que passa voando — porque cada momento ao seu lado é glorioso demais — ele também para completamente, porque nada mais importa além de você. <span class="highlight">É a mais perfeita das contradições, e eu a abraço com tudo que tenho.</span></p>
+
+        <p>Quero que saiba que penso em você no instante em que acordo, antes mesmo que a consciência chegue de vez. Penso em você quando ouço aquela música que toca no nosso silêncio. Penso em você quando vejo algo bonito e desejo que você também visse. <span class="gold-text">Você se tornou a minha referência de beleza no mundo.</span></p>
+
+        <p>Prometo estar ao seu lado quando o mundo pesar. Prometo ser o seu descanso quando o cansaço chegar. Prometo te fazer rir mesmo nas horas mais difíceis, porque o seu riso é a mais pura forma de magia que conheço. <span class="highlight">E prometo amar você todos os dias, de um jeito novo, como se fosse a primeira vez.</span></p>
+
+        <p>Você não é apenas a pessoa que escolho — você é a pessoa que me faz entender porque o amor existe. Porque antes de você, eu sabia o que era o amor pelas histórias. <span class="gold-text">Depois de você, eu vivo o amor nas verdades mais simples e mais profundas da minha vida.</span></p>
+
+        <p>Hoje, amanhã e para sempre — meu coração bate o seu nome.</p>
+      </div>
+
+      <div class="letter-closing">
+        <p class="letter-closing-text">Com todo o amor que existe em mim,</p>
+        <p class="letter-signature">Para sempre seu ❤</p>
+      </div>
+
+      <div class="wax-seal">💋</div>
+    </div>
+  </section>
+
+  <!-- POEM -->
+  <section class="s-poem">
+    <p class="poem-title" data-reveal>✦ um poema só para você ✦</p>
+    <div class="poem-lines" data-reveal>
+      <p class="poem-line">No silêncio da noite que nos encontra,</p>
+      <p class="poem-line">há um verso que meu coração reconta —</p>
+      <p class="poem-line rose-line">que o amor mais bonito que já vi</p>
+      <p class="poem-line rose-line">tem o teu nome escrito dentro de mim.</p>
+      <p class="poem-line" style="margin-top:1.5rem">Que cada dia seja uma nova página,</p>
+      <p class="poem-line">de uma história que o tempo não apaga,</p>
+      <p class="poem-line rose-line">escrita a quatro mãos, com riso e choro,</p>
+      <p class="poem-line rose-line">onde você é o meu maior tesouro.</p>
+    </div>
+  </section>
+
+  <!-- REASONS -->
+  <section class="s-reasons">
+    <div data-reveal>
+      <p class="sec-tag" style="font-family:'Dancing Script',cursive;font-size:1.2rem;color:var(--gold-light);letter-spacing:3px;text-align:center;margin-bottom:.7rem">razões para te amar</p>
+      <h2 style="font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(2rem,4vw,3rem);color:var(--petal);text-align:center">Por que te amo,<br>deixa eu contar...</h2>
+    </div>
+    <div class="reasons-grid">
+
+      <div class="reason-card" data-reveal>
+        <span class="reason-icon">✨</span>
+        <p class="reason-num">razão 01</p>
+        <h3 class="reason-title">O teu sorriso</h3>
+        <p class="reason-text">Porque quando você sorri, o mundo inteiro fica mais bonito. É impossível olhar para você sorrindo e não sentir o coração aquecer completamente.</p>
+      </div>
+
+      <div class="reason-card" data-reveal>
+        <span class="reason-icon">🌙</span>
+        <p class="reason-num">razão 02</p>
+        <h3 class="reason-title">A tua presença</h3>
+        <p class="reason-text">Porque você transforma qualquer lugar em lar. Com você, até o silêncio tem uma qualidade diferente — é acolhedor, macio, cheio de paz.</p>
+      </div>
+
+      <div class="reason-card" data-reveal>
+        <span class="reason-icon">🌹</span>
+        <p class="reason-num">razão 03</p>
+        <h3 class="reason-title">A tua força</h3>
+        <p class="reason-text">Porque você enfrenta a vida com uma coragem que me inspira todo dia. Você é delicada como uma rosa e forte como suas raízes — e isso me encanta.</p>
+      </div>
+
+      <div class="reason-card" data-reveal>
+        <span class="reason-icon">💫</span>
+        <p class="reason-num">razão 04</p>
+        <h3 class="reason-title">O teu olhar</h3>
+        <p class="reason-text">Porque nos seus olhos eu vejo um universo que só eu tenho o privilégio de conhecer de perto. Aquele olhar que me diz tudo sem precisar de nenhuma palavra.</p>
+      </div>
+
+      <div class="reason-card" data-reveal>
+        <span class="reason-icon">🎶</span>
+        <p class="reason-num">razão 05</p>
+        <h3 class="reason-title">A tua voz</h3>
+        <p class="reason-text">Porque a sua voz é a melodia favorita do meu coração. Cada vez que fala, mesmo nas coisas mais simples, há uma música que só eu consigo ouvir.</p>
+      </div>
+
+      <div class="reason-card" data-reveal>
+        <span class="reason-icon">♾️</span>
+        <p class="reason-num">razão 06</p>
+        <h3 class="reason-title">O teu amor</h3>
+        <p class="reason-text">Porque a forma como você ama é rara e preciosa. Com você aprendi que o amor verdadeiro existe — e que existe em mim, porque você o despertou.</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- FINAL -->
+  <section class="s-final">
+    <p class="final-quote" id="finalQuote">
+      "E se me perguntarem qual é o meu lugar favorito no mundo, sem hesitar, responderei:<br>
+      <em>ao seu lado.</em>"
+    </p>
+
+    <div class="final-heart-3d">
+      <canvas id="heartCanvas"></canvas>
+    </div>
+
+    <p class="final-name" id="finalName">Para sempre ❤</p>
+    <p class="final-subtitle" id="finalSub">com amor infinito · hoje e sempre</p>
+  </section>
+
+</div><!-- /main -->
+
+<script>
+// ═══════════════════════════════════════════
+//  CUSTOM CURSOR
+// ═══════════════════════════════════════════
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+});
+
+function animCursor() {
+  rx += (mx - rx) * 0.15;
+  ry += (my - ry) * 0.15;
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+document.addEventListener('mousedown', () => { cur.style.width = '18px'; cur.style.height = '18px'; });
+document.addEventListener('mouseup', () => { cur.style.width = '12px'; cur.style.height = '12px'; });
+
+// Sparkle on click
+document.addEventListener('click', e => {
+  const emojis = ['✨','💫','🌸','❤','💕','🌹','⭐','💖'];
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div');
+    s.className = 'sparkle';
+    s.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    s.style.left = (e.clientX + (Math.random()-0.5)*60) + 'px';
+    s.style.top  = (e.clientY + (Math.random()-0.5)*60) + 'px';
+    s.style.animationDelay = (i*0.08) + 's';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1000);
+  }
+});
+
+// ═══════════════════════════════════════════
+//  FLOATING PARTICLES on INTRO
+// ═══════════════════════════════════════════
+const introEl = document.getElementById('intro');
+const emojis2 = ['🌸','💕','✨','🌹','💖','🦋','⭐','💫','🌷'];
+function createParticle() {
+  const p = document.createElement('div');
+  p.className = 'intro-particle';
+  p.textContent = emojis2[Math.floor(Math.random() * emojis2.length)];
+  p.style.left = Math.random() * 100 + 'vw';
+  p.style.bottom = '-2rem';
+  p.style.fontSize = (0.8 + Math.random() * 1.2) + 'rem';
+  p.style.animationDuration = (6 + Math.random() * 8) + 's';
+  p.style.animationDelay = (Math.random() * 3) + 's';
+  introEl.appendChild(p);
+  setTimeout(() => p.remove(), 15000);
+}
+setInterval(createParticle, 600);
+
+// ═══════════════════════════════════════════
+//  ENVELOPE CLICK → OPEN LETTER
+// ═══════════════════════════════════════════
+document.getElementById('envelopeScene').addEventListener('click', function () {
+  // Shake and fly away
+  this.style.transition = 'all 1.5s cubic-bezier(0.34,1.56,0.64,1)';
+  this.style.transform = 'scale(1.1) translateY(-20px)';
+  setTimeout(() => {
+    introEl.classList.add('hide');
+    document.getElementById('main').classList.add('show');
+    setTimeout(revealLetter, 800);
+  }, 700);
+});
+
+function revealLetter() {
+  const card = document.getElementById('letterCard');
+  card.style.animationPlayState = 'running';
+  card.style.animationDuration = '1.5s';
+}
+
+// ═══════════════════════════════════════════
+//  THREE.JS — BG PARTICLE FIELD
+// ═══════════════════════════════════════════
+(function () {
+  const canvas = document.getElementById('bgCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
+  camera.position.z = 5;
+
+  function resize() {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // ---- PARTICLE CLOUD ----
+  const count = 1800;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+
+  const rosePalette = [
+    [1.0, 0.2, 0.3],   // rose
+    [0.95, 0.42, 0.51], // pink
+    [0.83, 0.66, 0.26], // gold
+    [1.0, 0.75, 0.82],  // blush
+    [0.6,  0.15, 0.25], // deep rose
+    [1.0, 0.95, 0.85],  // cream
+  ];
+
+  for (let i = 0; i < count; i++) {
+    const i3 = i * 3;
+    // Spherical distribution
+    const r = 3 + Math.random() * 12;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[i3]     = r * Math.sin(phi) * Math.cos(theta);
+    positions[i3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i3 + 2] = r * Math.cos(phi) - 3;
+
+    const c = rosePalette[Math.floor(Math.random() * rosePalette.length)];
+    colors[i3] = c[0]; colors[i3+1] = c[1]; colors[i3+2] = c[2];
+    sizes[i] = 0.3 + Math.random() * 2.0;
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.03, vertexColors: true,
+    transparent: true, opacity: 0.7,
+    blending: THREE.AdditiveBlending, depthWrite: false,
+    sizeAttenuation: true
+  });
+
+  const particles = new THREE.Points(geo, mat);
+  scene.add(particles);
+
+  // ---- ROSE PETAL SHAPES (disc instancing) ----
+  const petalCount = 80;
+  const petalGeo = new THREE.CircleGeometry(0.08, 6);
+  const petalMat = new THREE.MeshBasicMaterial({
+    color: 0xe8324a, transparent: true, opacity: 0.25,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+
+  const petalData = [];
+  for (let i = 0; i < petalCount; i++) {
+    const mesh = new THREE.Mesh(petalGeo, petalMat.clone());
+    mesh.material.opacity = 0.1 + Math.random() * 0.3;
+    const r = 2 + Math.random() * 8;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    mesh.position.set(
+      r * Math.sin(phi) * Math.cos(theta),
+      r * Math.sin(phi) * Math.sin(theta),
+      r * Math.cos(phi)
+    );
+    mesh.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, Math.random()*Math.PI);
+    const sc = 0.5 + Math.random() * 2;
+    mesh.scale.set(sc, sc * 1.5, 1);
+    scene.add(mesh);
+    petalData.push({ mesh, speed: 0.002 + Math.random() * 0.008, phase: Math.random() * Math.PI * 2, r });
+  }
+
+  // Mouse parallax
+  let mouseX = 0, mouseY = 0;
+  document.addEventListener('mousemove', e => {
+    mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+    mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.004;
+
+    particles.rotation.y = t * 0.06 + mouseX * 0.15;
+    particles.rotation.x = t * 0.03 + mouseY * 0.08;
+
+    petalData.forEach(d => {
+      d.mesh.rotation.x += d.speed;
+      d.mesh.rotation.y += d.speed * 0.7;
+      d.mesh.position.y += Math.sin(t + d.phase) * 0.002;
+    });
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ═══════════════════════════════════════════
+//  THREE.JS — 3D HEART
+// ═══════════════════════════════════════════
+(function () {
+  const canvas = document.getElementById('heartCanvas');
+  const wrap   = canvas.parentElement;
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.3;
+
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+  camera.position.set(0, 0, 5);
+
+  function resize() {
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffe0e8, 0.8));
+  const key = new THREE.DirectionalLight(0xffd0d8, 3);
+  key.position.set(3, 4, 3);
+  scene.add(key);
+  const fill = new THREE.PointLight(0xe8324a, 2.5, 12);
+  fill.position.set(-2, 0, 2);
+  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xd4a843, 1.5);
+  rim.position.set(0, -3, -3);
+  scene.add(rim);
+
+  // ---- HEART SHAPE ----
+  const heartShape = new THREE.Shape();
+  const x = 0, y = 0;
+  heartShape.moveTo(x + 0.25, y + 0.25);
+  heartShape.bezierCurveTo(x + 0.25, y + 0.25, x + 0.2, y, x, y);
+  heartShape.bezierCurveTo(x - 0.3, y, x - 0.3, y + 0.35, x - 0.3, y + 0.35);
+  heartShape.bezierCurveTo(x - 0.3, y + 0.55, x - 0.1, y + 0.77, x + 0.25, y + 0.95);
+  heartShape.bezierCurveTo(x + 0.6,  y + 0.77, x + 0.8, y + 0.55, x + 0.8, y + 0.35);
+  heartShape.bezierCurveTo(x + 0.8, y + 0.35, x + 0.8, y, x + 0.5, y);
+  heartShape.bezierCurveTo(x + 0.35, y, x + 0.25, y + 0.25, x + 0.25, y + 0.25);
+
+  const extSettings = {
+    depth: 0.32,
+    bevelEnabled: true,
+    bevelSegments: 8,
+    steps: 3,
+    bevelSize: 0.06,
+    bevelThickness: 0.06
+  };
+
+  const heartGeo = new THREE.ExtrudeGeometry(heartShape, extSettings);
+  // Center it
+  heartGeo.computeBoundingBox();
+  const bb = heartGeo.boundingBox;
+  heartGeo.translate(
+    -(bb.max.x + bb.min.x) / 2,
+    -(bb.max.y + bb.min.y) / 2,
+    -(bb.max.z + bb.min.z) / 2
+  );
+
+  // Scale up
+  heartGeo.scale(1.5, 1.5, 1.5);
+
+  // Main heart material
+  const heartMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#d4203c'),
+    roughness: 0.25,
+    metalness: 0.15,
+    emissive: new THREE.Color('#7a0018'),
+    emissiveIntensity: 0.3,
+  });
+
+  const heartMesh = new THREE.Mesh(heartGeo, heartMat);
+  scene.add(heartMesh);
+
+  // Inner glow heart (slightly larger, emissive)
+  const glowMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#ff4060'),
+    roughness: 0.8,
+    metalness: 0,
+    emissive: new THREE.Color('#ff2040'),
+    emissiveIntensity: 0.5,
+    transparent: true, opacity: 0.12,
+    side: THREE.BackSide
+  });
+  const glowHeart = new THREE.Mesh(heartGeo, glowMat);
+  glowHeart.scale.set(1.08, 1.08, 1.08);
+  scene.add(glowHeart);
+
+  // ---- ORBITING PARTICLES around heart ----
+  const orbitCount = 200;
+  const orbitGeo = new THREE.BufferGeometry();
+  const orbitPos = new Float32Array(orbitCount * 3);
+  const orbitCol = new Float32Array(orbitCount * 3);
+  const orbitPhase = new Float32Array(orbitCount);
+  const orbitRadius = new Float32Array(orbitCount);
+  const orbitSpeed  = new Float32Array(orbitCount);
+
+  const colors3 = [
+    [1.0, 0.19, 0.28],
+    [1.0, 0.55, 0.65],
+    [0.85, 0.65, 0.22],
+    [1.0, 0.88, 0.78],
+    [0.7, 0.05, 0.2],
+  ];
+
+  for (let i = 0; i < orbitCount; i++) {
+    orbitPhase[i]  = Math.random() * Math.PI * 2;
+    orbitRadius[i] = 1.4 + Math.random() * 2.0;
+    orbitSpeed[i]  = 0.3 + Math.random() * 0.8;
+    const c = colors3[Math.floor(Math.random() * colors3.length)];
+    orbitCol[i*3]   = c[0];
+    orbitCol[i*3+1] = c[1];
+    orbitCol[i*3+2] = c[2];
+    orbitPos[i*3]   = 0;
+    orbitPos[i*3+1] = 0;
+    orbitPos[i*3+2] = 0;
+  }
+  // Random tilt per orbit plane
+  const orbitTiltY = new Float32Array(orbitCount).map(() => Math.random() * Math.PI);
+  const orbitTiltX = new Float32Array(orbitCount).map(() => (Math.random()-0.5) * Math.PI);
+
+  orbitGeo.setAttribute('position', new THREE.BufferAttribute(orbitPos, 3));
+  orbitGeo.setAttribute('color',    new THREE.BufferAttribute(orbitCol, 3));
+
+  const orbitMat = new THREE.PointsMaterial({
+    size: 0.06, vertexColors: true,
+    transparent: true, opacity: 0.9,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+  });
+  const orbitPts = new THREE.Points(orbitGeo, orbitMat);
+  scene.add(orbitPts);
+
+  // Mouse drag for heart
+  let isDragging = false, lx = 0, ly = 0;
+  let tRotY = 0, tRotX = 0.2, cRotY = 0, cRotX = 0.2;
+  let velX = 0, velY = 0;
+
+  canvas.addEventListener('mousedown', e => { isDragging = true; lx = e.clientX; ly = e.clientY; });
+  window.addEventListener('mouseup',   () => { isDragging = false; });
+  window.addEventListener('mousemove', e => {
+    if (!isDragging) return;
+    velX = (e.clientX - lx) * 0.015;
+    velY = (e.clientY - ly) * 0.01;
+    tRotY += velX; tRotX += velY;
+    tRotX = Math.max(-0.8, Math.min(0.8, tRotX));
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('touchstart', e => { isDragging = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchend',   () => { isDragging = false; });
+  window.addEventListener('touchmove',  e => {
+    if (!isDragging) return;
+    velX = (e.touches[0].clientX - lx) * 0.015;
+    velY = (e.touches[0].clientY - ly) * 0.01;
+    tRotY += velX; tRotX += velY;
+    tRotX = Math.max(-0.8, Math.min(0.8, tRotX));
+    lx = e.touches[0].clientX; ly = e.touches[0].clientY;
+  });
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.012;
+
+    // Auto rotate
+    if (!isDragging) { velX *= 0.92; velY *= 0.92; tRotY += velX; tRotX += velY; }
+    tRotY += 0.006;
+    cRotY += (tRotY - cRotY) * 0.07;
+    cRotX += (tRotX - cRotX) * 0.07;
+
+    // Heartbeat pulse
+    const beat = 1 + Math.pow(Math.sin(t * 1.8), 16) * 0.07;
+    heartMesh.rotation.y = cRotY;
+    heartMesh.rotation.x = cRotX;
+    heartMesh.scale.set(beat, beat, beat);
+    glowHeart.rotation.y = cRotY;
+    glowHeart.rotation.x = cRotX;
+    glowHeart.scale.set(beat * 1.08, beat * 1.08, beat * 1.08);
+
+    // Fire point flicker
+    fill.intensity = 2.0 + Math.sin(t * 3.1) * 0.8;
+    fill.position.x = -2 + Math.sin(t * 0.7) * 0.5;
+    fill.color.setHSL(0.96, 1.0, 0.4 + Math.sin(t)*0.1);
+
+    // Orbit particles
+    const posArr = orbitGeo.attributes.position.array;
+    for (let i = 0; i < orbitCount; i++) {
+      const phase = orbitPhase[i] + t * orbitSpeed[i] * 0.4;
+      const r = orbitRadius[i];
+      // Apply per-particle orbital plane
+      const ty = orbitTiltY[i], tx = orbitTiltX[i];
+      const px = Math.cos(phase) * r;
+      const py = Math.sin(phase) * r * 0.3;
+      const pz = Math.sin(phase) * r * 0.8;
+
+      // Rotate by tilt
+      posArr[i*3]   = px * Math.cos(ty) - pz * Math.sin(ty);
+      posArr[i*3+1] = py + px * Math.sin(tx) * 0.5;
+      posArr[i*3+2] = px * Math.sin(ty) + pz * Math.cos(ty);
+    }
+    orbitGeo.attributes.position.needsUpdate = true;
+    orbitPts.rotation.y = cRotY * 0.3;
+    orbitPts.rotation.x = cRotX * 0.3;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// ═══════════════════════════════════════════
+//  SCROLL REVEALS
+// ═══════════════════════════════════════════
+const revObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('vis'), i * 150);
+    }
+  });
+}, { threshold: 0.08 });
+
+document.querySelectorAll('[data-reveal]').forEach(el => revObs.observe(el));
+
+// Reason cards
+const cardObs = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => {
+        e.target.style.transition = `opacity 0.9s ease ${i*0.12}s, transform 0.9s cubic-bezier(0.34,1.56,0.64,1) ${i*0.12}s`;
+        e.target.classList.add('vis');
+      }, i * 80);
+    }
+  });
+}, { threshold: 0.05 });
+document.querySelectorAll('.reason-card').forEach(c => cardObs.observe(c));
+
+// Final elements
+const finalObs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const fq = document.getElementById('finalQuote');
+      const fn = document.getElementById('finalName');
+      const fs = document.getElementById('finalSub');
+      if (fq) { fq.style.transition = 'opacity 1.5s ease 0.3s, transform 1.5s ease 0.3s'; fq.style.opacity = 1; fq.style.transform = 'none'; }
+      setTimeout(() => { if(fn){ fn.style.transition='opacity 1.5s ease, transform 1.5s ease'; fn.style.opacity=1; fn.style.transform='none'; } }, 800);
+      setTimeout(() => { if(fs){ fs.style.transition='opacity 1.5s ease'; fs.style.opacity=0.7; } }, 1400);
+    }
+  });
+}, { threshold: 0.1 });
+
+const finalSec = document.querySelector('.s-final');
+if (finalSec) finalObs.observe(finalSec);
+</script>
+</body>
+</html>
